@@ -1,0 +1,546 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Wallet API",
+    "version": "0.0.1-SNAPSHOT",
+    "description": "Create accounts, deposit funds, transfer between accounts, and read transaction history. Run requests against a local development database with fictional account details."
+  },
+  "servers": [
+    {
+      "url": "/",
+      "description": "Spring Boot server hosting this reference"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Accounts"
+    },
+    {
+      "name": "Transactions"
+    }
+  ],
+  "paths": {
+    "/accounts": {
+      "post": {
+        "tags": [
+          "Accounts"
+        ],
+        "summary": "Create an account",
+        "operationId": "createAccount",
+        "description": "Creates a new account with a zero balance. Save the returned ID.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountRequest"
+              },
+              "example": {
+                "name": "Alex Rao",
+                "email": "alex@example.test"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Account created.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Account"
+                },
+                "example": {
+                  "id": 1,
+                  "name": "Alex Rao",
+                  "email": "alex@example.test",
+                  "balance": 0
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed or the email is already registered.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "duplicateEmail": {
+                    "value": {
+                      "error": "Email already registered"
+                    }
+                  },
+                  "blankName": {
+                    "value": {
+                      "error": "name: must not be blank"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/accounts/{id}": {
+      "get": {
+        "tags": [
+          "Accounts"
+        ],
+        "summary": "Get an account",
+        "operationId": "getAccount",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Account ID returned when the account was created.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "example": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Account and current balance.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Account"
+                },
+                "example": {
+                  "id": 1,
+                  "name": "Alex Rao",
+                  "email": "alex@example.test",
+                  "balance": 74.5
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "An account referenced by the request does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Account not found: 999999"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/accounts/{id}/deposit": {
+      "post": {
+        "tags": [
+          "Transactions"
+        ],
+        "summary": "Deposit funds",
+        "operationId": "deposit",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Account ID returned when the account was created.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "example": 1
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DepositRequest"
+              },
+              "example": {
+                "amount": 100
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Deposit recorded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalletTransaction"
+                },
+                "example": {
+                  "id": 1,
+                  "type": "DEPOSIT",
+                  "status": "SUCCESS",
+                  "amount": 100,
+                  "fromAccountId": null,
+                  "toAccountId": 1,
+                  "failureReason": null,
+                  "createdAt": "2026-01-20T10:30:00"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The amount is missing or below 0.01.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "amount: must be at least 0.01"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "An account referenced by the request does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Account not found: 999999"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/transfers": {
+      "post": {
+        "tags": [
+          "Transactions"
+        ],
+        "summary": "Transfer funds between accounts",
+        "operationId": "transfer",
+        "description": "Moves funds between two existing accounts. Source and destination must differ. Each successful request records one transaction.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransferRequest"
+              },
+              "example": {
+                "fromAccountId": 1,
+                "toAccountId": 2,
+                "amount": 25.5
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Transfer recorded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalletTransaction"
+                },
+                "example": {
+                  "id": 2,
+                  "type": "TRANSFER",
+                  "status": "SUCCESS",
+                  "amount": 25.5,
+                  "fromAccountId": 1,
+                  "toAccountId": 2,
+                  "failureReason": null,
+                  "createdAt": "2026-01-20T10:31:00"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed or the account IDs match.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "sameAccount": {
+                    "value": {
+                      "error": "Cannot transfer to the same account"
+                    }
+                  },
+                  "amountBelowMinimum": {
+                    "value": {
+                      "error": "amount: must be at least 0.01"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "An account referenced by the request does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Account not found: 999999"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The source account has insufficient funds.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Insufficient balance in account 1"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/accounts/{id}/transactions": {
+      "get": {
+        "tags": [
+          "Transactions"
+        ],
+        "summary": "List an account’s transactions",
+        "operationId": "listTransactions",
+        "description": "Includes deposits and incoming and outgoing transfers, newest first. An existing account with no history returns an empty array.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Account ID returned when the account was created.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "example": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of transactions.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WalletTransaction"
+                  }
+                },
+                "example": [
+                  {
+                    "id": 2,
+                    "type": "TRANSFER",
+                    "status": "SUCCESS",
+                    "amount": 25.5,
+                    "fromAccountId": 1,
+                    "toAccountId": 2,
+                    "failureReason": null,
+                    "createdAt": "2026-01-20T10:31:00"
+                  },
+                  {
+                    "id": 1,
+                    "type": "DEPOSIT",
+                    "status": "SUCCESS",
+                    "amount": 100,
+                    "fromAccountId": null,
+                    "toAccountId": 1,
+                    "failureReason": null,
+                    "createdAt": "2026-01-20T10:30:00"
+                  }
+                ]
+              }
+            }
+          },
+          "404": {
+            "description": "An account referenced by the request does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Account not found: 999999"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AccountRequest": {
+        "type": "object",
+        "required": [
+          "name",
+          "email"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Non-blank account name."
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "minLength": 1,
+            "description": "Unique, non-blank email address."
+          }
+        }
+      },
+      "DepositRequest": {
+        "type": "object",
+        "required": [
+          "amount"
+        ],
+        "properties": {
+          "amount": {
+            "type": "number",
+            "minimum": 0.01,
+            "description": "Use a decimal amount with up to two fractional digits to match database storage."
+          }
+        }
+      },
+      "TransferRequest": {
+        "type": "object",
+        "required": [
+          "fromAccountId",
+          "toAccountId",
+          "amount"
+        ],
+        "properties": {
+          "fromAccountId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "toAccountId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "amount": {
+            "type": "number",
+            "minimum": 0.01,
+            "description": "Use a decimal amount with up to two fractional digits to match database storage."
+          }
+        }
+      },
+      "Account": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "email",
+          "balance"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "balance": {
+            "type": "number",
+            "description": "Balance starts at zero. The API does not include a currency field."
+          }
+        }
+      },
+      "WalletTransaction": {
+        "type": "object",
+        "required": [
+          "id",
+          "type",
+          "status",
+          "amount",
+          "fromAccountId",
+          "toAccountId",
+          "failureReason",
+          "createdAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "DEPOSIT",
+              "TRANSFER"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "SUCCESS",
+              "FAILED"
+            ],
+            "description": "The current operations persist and return SUCCESS for completed transactions. Rejected requests return an HTTP error."
+          },
+          "amount": {
+            "type": "number"
+          },
+          "fromAccountId": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true,
+            "description": "Null for deposits."
+          },
+          "toAccountId": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "failureReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "Server-local ISO date and time without a UTC offset.",
+            "example": "2026-01-20T10:30:00"
+          }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}
