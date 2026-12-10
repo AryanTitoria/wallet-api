@@ -1,0 +1,15 @@
+* { box-sizing: border-box; }
+body { margin: 0; color: #18263a; background: #f8fafc; font: 1rem/1.55 system-ui, sans-serif; }
+a:focus-visible { outline: 3px solid #c07212; outline-offset: 4px; }
+.page-header { background: #132640; color: #fff; }
+.header-inner { max-width: 1460px; margin: auto; padding: .8rem 1.5rem; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; }
+.page-header a { color: inherit; text-underline-offset: .2em; }
+.brand { font-size: 1.2rem; font-weight: 750; text-decoration: none; }
+.page-header nav { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; }
+.intro { max-width: 1420px; margin: 1.5rem auto 0; padding: clamp(1.5rem, 4vw, 3rem); background: #e9f1fc; border: 1px solid #c6d8ef; border-radius: 1rem; }
+.intro h1 { font-size: clamp(2rem, 5vw, 4rem); line-height: 1.1; letter-spacing: -.05em; margin: .35rem 0 .7rem; }
+.intro p { max-width: 68ch; margin: .4rem 0; }
+.eyebrow { color: #285287; font-weight: 750; }
+#swagger-loading { max-width: 1420px; margin: 1.5rem auto; }
+.swagger-ui .info { margin-top: 30px; }
+@media (max-width: 1470px) { .intro, #swagger-loading { margin-inline: 1.25rem; } }

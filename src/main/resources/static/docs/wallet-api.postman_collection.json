@@ -1,0 +1,349 @@
+{
+  "info": {
+    "name": "Wallet API walkthrough",
+    "description": "Run requests in order against a local Wallet API with a test database. Account creation generates new emails and saves their IDs for each run.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8081"
+    },
+    {
+      "key": "fromId",
+      "value": ""
+    },
+    {
+      "key": "toId",
+      "value": ""
+    },
+    {
+      "key": "fromEmail",
+      "value": ""
+    },
+    {
+      "key": "toEmail",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Create Alex’s account",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/accounts",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Alex\",\n  \"email\": \"{{fromEmail}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set(\"fromEmail\", \"alex-\" + pm.variables.replaceIn(\"{{$guid}}\") + \"@example.test\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Returns HTTP 201\", () => pm.response.to.have.status(201));",
+              "if (pm.response.code === 201) pm.collectionVariables.set(\"fromId\", String(pm.response.json().id));",
+              "pm.test(\"Initial balance is zero\", () => pm.expect(pm.response.json().balance).to.eql(0));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Create Sam’s account",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/accounts",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Sam\",\n  \"email\": \"{{toEmail}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set(\"toEmail\", \"sam-\" + pm.variables.replaceIn(\"{{$guid}}\") + \"@example.test\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Returns HTTP 201\", () => pm.response.to.have.status(201));",
+              "if (pm.response.code === 201) pm.collectionVariables.set(\"toId\", String(pm.response.json().id));",
+              "pm.test(\"Initial balance is zero\", () => pm.expect(pm.response.json().balance).to.eql(0));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Deposit 100 into Alex’s account",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/accounts/{{fromId}}/deposit",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"amount\": 100\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Returns HTTP 201\", () => pm.response.to.have.status(201));",
+              "pm.test(\"Deposit succeeded\", () => pm.expect(pm.response.json().type).to.eql(\"DEPOSIT\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Transfer 25.50 to Sam",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/transfers",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"fromAccountId\": {{fromId}},\n  \"toAccountId\": {{toId}},\n  \"amount\": 25.5\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Returns HTTP 201\", () => pm.response.to.have.status(201));",
+              "pm.test(\"Transfer succeeded\", () => pm.expect(pm.response.json().status).to.eql(\"SUCCESS\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Get Alex’s balance",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/accounts/{{fromId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Returns HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Balance is 74.50\", () => pm.expect(pm.response.json().balance).to.eql(74.5));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Get Alex’s transaction history",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/accounts/{{fromId}}/transactions"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Returns HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Transfer and deposit appear\", () => pm.expect(pm.response.json().map(tx => tx.type)).to.have.members([\"TRANSFER\", \"DEPOSIT\"]));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reject a deposit below the minimum",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/accounts/{{fromId}}/deposit",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"amount\": 0\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Returns HTTP 400\", () => pm.response.to.have.status(400));",
+              "pm.test(\"Explains amount validation\", () => pm.expect(pm.response.json().error).to.include(\"must be at least 0.01\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reject a same-account transfer",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/transfers",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"fromAccountId\": {{fromId}},\n  \"toAccountId\": {{fromId}},\n  \"amount\": 1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Returns HTTP 400\", () => pm.response.to.have.status(400));",
+              "pm.test(\"Explains the same-account rule\", () => pm.expect(pm.response.json().error).to.eql(\"Cannot transfer to the same account\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Return an error for a missing account",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/accounts/9223372036854775807"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Returns HTTP 404\", () => pm.response.to.have.status(404));",
+              "pm.test(\"Explains the missing account\", () => pm.expect(pm.response.json().error).to.include(\"Account not found:\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reject a transfer above Alex’s balance",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/transfers",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"fromAccountId\": {{fromId}},\n  \"toAccountId\": {{toId}},\n  \"amount\": 100\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Returns HTTP 422\", () => pm.response.to.have.status(422));",
+              "pm.test(\"Explains insufficient funds\", () => pm.expect(pm.response.json().error).to.include(\"Insufficient balance\"));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
